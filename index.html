@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bike Service Shop</title>
+<link rel="icon" href="data:,">
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; background: #f3f5f6; color: #1c2529; font: 16px/1.45 system-ui, "Segoe UI", Roboto, Arial, sans-serif; }
+main { max-width: 1140px; margin: 0 auto; padding: 24px 16px 48px; }
+h1 { font-size: 24px; margin: 0 0 16px; }
+h2 { font-size: 18px; margin: 0; }
+section { background: #fff; border: 1px solid #d9dfe2; border-radius: 8px; padding: 20px; margin-bottom: 20px; }
+form { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-top: 16px; }
+.two { grid-column: span 2; }
+.all { grid-column: 1 / -1; }
+label { font-size: 14px; font-weight: 600; }
+input, select, textarea { display: block; width: 100%; min-height: 44px; margin-top: 5px; padding: 9px 11px; font: inherit; font-weight: 400; color: inherit; background: #fff; border: 1px solid #87949b; border-radius: 6px; }
+textarea { resize: vertical; }
+button { min-height: 44px; padding: 8px 22px; font: inherit; font-weight: 600; color: #0b5c6b; background: #fff; border: 1px solid #87949b; border-radius: 6px; cursor: pointer; }
+button:hover { background: #edf3f4; }
+button.save { color: #fff; background: #0b5c6b; border-color: #0b5c6b; }
+button.save:hover { background: #084753; }
+button.delete { color: #a92a1d; }
+button:disabled { opacity: .6; cursor: default; }
+:focus-visible { outline: 3px solid #5fb3c2; outline-offset: 1px; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.error { color: #a92a1d; }
+.top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px; }
+.top input { width: 300px; max-width: 100%; margin: 0; }
+table { width: 100%; border-collapse: collapse; font-size: 15px; }
+th { text-align: left; font-size: 13px; color: #4d5b62; border-bottom: 2px solid #d9dfe2; }
+th, td { padding: 10px 8px; vertical-align: top; }
+td { border-bottom: 1px solid #e6eaec; overflow-wrap: anywhere; }
+.date, .num { white-space: nowrap; }
+.num { text-align: right; font-variant-numeric: tabular-nums; }
+.text { white-space: pre-line; }
+.Paid, .Pending { white-space: nowrap; }
+.Paid { color: #1d6b3a; font-weight: 600; }
+.Pending { color: #a14a00; font-weight: 600; }
+.buttons { white-space: nowrap; }
+.buttons button { min-height: 36px; padding: 4px 12px; font-size: 14px; }
+.buttons button + button { margin-left: 6px; }
+#empty { margin: 16px 0 4px; color: #4d5b62; }
+#storageNote { margin: 10px 0 0; color: #4d5b62; font-size: 14px; }
+[hidden] { display: none !important; }
+
+@media (max-width: 1040px) {
+  form { grid-template-columns: 1fr 1fr; }
+  .two { grid-column: 1 / -1; }
+  .top input { width: 100%; }
+  /* Each table row becomes a labelled block, so nothing scrolls sideways. */
+  table, tbody, tr, td { display: block; }
+  thead { display: none; }
+  tr { border: 1px solid #d9dfe2; border-radius: 6px; padding: 6px 12px; margin-bottom: 12px; }
+  td { display: grid; grid-template-columns: 125px minmax(0, 1fr); gap: 10px; padding: 7px 0; }
+  td.num { text-align: left; }
+  td::before { content: attr(data-label); color: #4d5b62; font-size: 14px; font-weight: 400; }
+  td.buttons { display: flex; border: 0; }
+  td.buttons::before { content: none; }
+  .buttons button { flex: 1; min-height: 44px; }
+  .buttons button + button { margin: 0; }
+}
+@media (max-width: 480px) {
+  form { grid-template-columns: minmax(0, 1fr); }
+  .actions button { flex: 1; }
+}
+</style>
+</head>
+<body>
+<main>
+  <h1>Bike Service Shop</h1>
+
+  <section>
+    <h2 id="formTitle">New record</h2>
+    <form id="form">
+      <label class="two">Customer Name<input name="customer_name" maxlength="100" autocomplete="off" required></label>
+      <label class="two">Bike Name<input name="bike_name" maxlength="100" autocomplete="off" required></label>
+      <label class="two">Service Date<input name="service_date" type="date" max="9999-12-31" required></label>
+      <label class="two">Delivery Date<input name="delivery_date" type="date" max="9999-12-31"></label>
+      <label class="all">Service Details<textarea name="service_details" rows="2" maxlength="1000" required></textarea></label>
+      <label>Bill Amount (₹)<input name="bill_amount" type="number" inputmode="decimal" min="0" step="0.01" required></label>
+      <label>Received Amount (₹)<input name="received_amount" type="number" inputmode="decimal" min="0" step="0.01" placeholder="Leave blank if none received"></label>
+      <label>Pending Amount (₹)<input name="pending_amount" type="number" inputmode="decimal" min="0" step="0.01" placeholder="Leave blank if fully paid"></label>
+      <label>Payment Status<select name="payment_status" required>
+        <option value="">Select</option><option>Paid</option><option>Pending</option>
+      </select></label>
+      <div class="actions all">
+        <button class="save" id="save">Save</button>
+        <button type="button" id="cancel" hidden>Cancel</button>
+        <span id="message" role="status"></span>
+      </div>
+    </form>
+  </section>
+
+  <section>
+    <div class="top">
+      <h2>Saved records</h2>
+      <input id="search" type="search" placeholder="Search" aria-label="Search records">
+    </div>
+    <table id="table" hidden>
+      <thead><tr>
+        <th>Customer Name</th><th>Bike Name</th><th>Service Date</th><th>Delivery Date</th><th>Service Details</th>
+        <th class="num">Bill Amount</th><th class="num">Received Amount</th><th class="num">Pending Amount</th>
+        <th>Payment Status</th><th></th>
+      </tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <p id="empty">Loading…</p>
+    <p id="storageNote">Records are saved in this browser only. Use the same browser and address to see them again.</p>
+  </section>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const form = $("form");
+const storageKey = "bike-service-shop.records.v1";
+let records = [];
+let editId = null;
+
+const money = n => "₹" + n.toLocaleString("en-IN", { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 });
+const showDate = d => d.split("-").reverse().join("-");
+
+const columns = [
+  ["Customer Name", r => r.customer_name, "text"],
+  ["Bike Name", r => r.bike_name || "—", "text"],
+  ["Service Date", r => showDate(r.service_date), "date"],
+  ["Delivery Date", r => r.delivery_date ? showDate(r.delivery_date) : "—", "date"],
+  ["Service Details", r => r.service_details, "text"],
+  ["Bill Amount", r => money(r.bill_amount), "num"],
+  ["Received Amount", r => r.received_amount === null ? "—" : money(r.received_amount), "num"],
+  ["Pending Amount", r => r.pending_amount === null ? "—" : money(r.pending_amount), "num"],
+  ["Payment Status", r => r.payment_status, r => r.payment_status]
+];
+
+function readRecords() {
+  let saved;
+  try {
+    saved = localStorage.getItem(storageKey);
+  } catch (e) {
+    throw new Error("Browser storage is unavailable. Open this page in a normal browser window.");
+  }
+  if (saved === null) return [];
+  let parsed;
+  try {
+    parsed = JSON.parse(saved);
+  } catch (e) {
+    throw new Error("Saved records could not be read. Browser storage may be damaged.");
+  }
+  if (!Array.isArray(parsed)) throw new Error("Saved records could not be read. Browser storage may be damaged.");
+  return parsed;
+}
+
+function saveRecords(updated) {
+  try {
+    localStorage.setItem(storageKey, JSON.stringify(updated));
+  } catch (e) {
+    throw new Error("Could not save in this browser. Check available storage and try again.");
+  }
+}
+
+function message(text, isError) {
+  $("message").textContent = text;
+  $("message").className = isError ? "error" : "";
+}
+
+function button(text, record, action, cls) {
+  const b = document.createElement("button");
+  b.textContent = text;
+  b.className = cls || "";
+  b.setAttribute("aria-label", text + " " + record.customer_name);
+  b.onclick = () => action(record);
+  return b;
+}
+
+function draw() {
+  const q = $("search").value.trim().toLowerCase();
+  const found = records.filter(r =>
+    [...columns.map(c => c[1](r)), r.bill_amount, r.received_amount, r.pending_amount]
+      .join("\n").toLowerCase().includes(q));
+  $("rows").replaceChildren(...found.map(r => {
+    const tr = document.createElement("tr");
+    for (const [label, value, cls] of columns) {
+      const td = tr.insertCell();
+      const span = document.createElement("span");
+      span.textContent = value(r);
+      td.dataset.label = label;
+      td.className = typeof cls === "function" ? cls(r) : cls;
+      td.append(span);
+    }
+    const td = tr.insertCell();
+    td.className = "buttons";
+    td.append(button("Edit", r, edit), button("Delete", r, remove, "delete"));
+    return tr;
+  }));
+  $("table").hidden = !found.length;
+  $("empty").hidden = !!found.length;
+  $("empty").textContent = records.length ? "No records match your search." : "No records yet. Fill in the form above and press Save.";
+}
+
+function load() {
+  try {
+    records = readRecords();
+    draw();
+  } catch (e) {
+    $("table").hidden = true;
+    $("empty").hidden = false;
+    $("empty").textContent = e.message;
+  }
+}
+
+function resetForm() {
+  editId = null;
+  form.reset();
+  $("formTitle").textContent = "New record";
+  $("cancel").hidden = true;
+  message("");
+}
+
+function edit(r) {
+  resetForm();
+  editId = r.id;
+  for (const el of form.elements) if (el.name) el.value = r[el.name] ?? "";
+  $("formTitle").textContent = "Edit record";
+  $("cancel").hidden = false;
+  scrollTo(0, 0);
+  form.elements.customer_name.focus();
+}
+
+function remove(r) {
+  if (!confirm("Delete the record for " + r.customer_name + "?")) return;
+  try {
+    const updated = records.filter(record => record.id !== r.id);
+    saveRecords(updated);
+    records = updated;
+    if (editId === r.id) resetForm();
+    draw();
+  } catch (e) {
+    alert(e.message);
+  }
+}
+
+form.onsubmit = e => {
+  e.preventDefault();
+  $("save").disabled = true;
+  try {
+    const data = Object.fromEntries(new FormData(form));
+    data.delivery_date = data.delivery_date || null;
+    data.bill_amount = Number(data.bill_amount);
+    data.received_amount = data.received_amount === "" ? null : Number(data.received_amount);
+    if (data.received_amount !== null &&
+        Math.round(data.received_amount * 100) > Math.round(data.bill_amount * 100)) {
+      throw new Error("Received amount cannot be greater than the bill amount.");
+    }
+    if (data.pending_amount === "") {
+      const received = data.received_amount === null ? 0 : data.received_amount;
+      if (Math.round(received * 100) !== Math.round(data.bill_amount * 100)) {
+        throw new Error("Enter the pending amount unless the bill is fully paid.");
+      }
+      data.pending_amount = null;
+    } else {
+      data.pending_amount = Number(data.pending_amount);
+    }
+    const updated = editId === null
+      ? [...records, { ...data, id: records.reduce((max, record) => Math.max(max, record.id), 0) + 1 }]
+      : records.map(record => record.id === editId ? { ...record, ...data } : record);
+    saveRecords(updated);
+    records = updated;
+    resetForm();
+    $("search").value = "";
+    draw();
+    message("Saved.");
+  } catch (err) {
+    message(err.message, true);
+  }
+  $("save").disabled = false;
+};
+form.oninput = () => message("");
+$("cancel").onclick = resetForm;
+$("search").oninput = draw;
+load();
+</script>
+</body>
+</html>
